@@ -91,7 +91,7 @@ jobs:
           cp assets/cove.icns Cove.app/Contents/Resources/
           lipo -create thin/cove-mac-x64 thin/cove-mac-arm64 -output Cove.app/Contents/MacOS/Cove
           chmod +x Cove.app/Contents/MacOS/Cove
-          lipo -verify_arch arm64 x86_64 Cove.app/Contents/MacOS/Cove
+          lipo Cove.app/Contents/MacOS/Cove -verify_arch arm64 x86_64
           codesign --force --sign - --timestamp=none Cove.app
           codesign --verify --strict --verbose Cove.app
           ditto -c -k --keepParent Cove.app Cove-Mac.zip
