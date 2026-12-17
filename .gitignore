@@ -1,0 +1,12 @@
+/target/
+/node_modules/
+*.sqlite3*
+*.cove
+*.log
+*.exe
+.DS_Store
+/build/
+/dist/
+/test-profile/
+/wan/
+.env*

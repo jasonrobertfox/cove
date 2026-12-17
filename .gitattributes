@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.ico binary
+*.icns binary
+*.png binary
+public/hpke.mjs linguist-vendored
+public/icons.mjs linguist-vendored
+THIRD-PARTY*.txt linguist-vendored

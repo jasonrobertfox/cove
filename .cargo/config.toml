@@ -1,0 +1,4 @@
+# iroh also produces a cdylib. MinGW's default auto-export overflows the PE
+# ordinal table in debug mode. Cove only links the Rust library.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]
