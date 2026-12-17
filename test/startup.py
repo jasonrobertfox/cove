@@ -7,10 +7,44 @@ from urllib.parse import urlsplit
 import subprocess
 import tempfile
 import sys
+import struct
 import time
 
 exe = Path(sys.argv[1] if len(sys.argv)>1 else
            'target/release/cove' + ('.exe' if os.name == 'nt' else '')).resolve()
+def verify_windows_runtime(executable):
+    """Read imports without an SDK, even if the runner has Visual Studio."""
+    data = executable.read_bytes()
+    u32 = lambda offset: struct.unpack_from("<I", data, offset)[0]
+    u16 = lambda offset: struct.unpack_from("<H", data, offset)[0]
+    pe = u32(0x3c)
+    header = pe + 24
+    assert data[pe:pe + 4] == b"PE\0\0" and u16(header) == 0x20b
+    assert u16(header + 68) == 2, "A release build must launch without a console"
+    sections = header + u16(pe + 20)
+
+    def offset(rva):
+        for i in range(u16(pe + 6)):
+            start = sections + 40 * i
+            size, addr, length, raw = struct.unpack_from("<IIII", data, start + 8)
+            if addr <= rva < addr + max(size, length):
+                return raw + rva - addr
+        raise ValueError("Unexpected PE section")
+
+    table = offset(u32(header + 120))
+    names = set()
+    while u32(table + 12):
+        p = offset(u32(table + 12))
+        names.add(data[p:data.index(b"\0", p)].decode("ascii").lower())
+        table += 20
+    assert "kernel32.dll" in names
+    missing = {n for n in names if n.startswith(("vcruntime", "msvcp", "concrt", "vcomp"))}
+    assert not missing, f"Separate Visual C++ runtime required: {sorted(missing)}"
+    print("PASS Windows GUI subsystem and no separate Visual C++ redistributable imports")
+
+if os.name == "nt":
+    verify_windows_runtime(exe)
+
 with tempfile.TemporaryDirectory() as temp:
     profile = Path(temp) / "private"
     args = [str(exe), "--headless", "--data-dir", str(profile), "--local-port", "31768"]
